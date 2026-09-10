@@ -3,3 +3,5 @@
 node_modules/
 dist/
 marketing/
+
+demo/test-results/
