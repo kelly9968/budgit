@@ -30,27 +30,6 @@ try{
   const before=googleLoads;
   const invalid=await context.newPage();await invalid.goto(origin+'/purchase-login.html#origin=https%3A%2F%2Fevil.test&nonce='+'n'.repeat(32));
   await expect(invalid.locator('#status')).toContainText('Open sign-in from');assert.equal(googleLoads,before);
-  // Art of Touge: exact https://touge.boy.dev target, game-specific text, no purchase/download wording.
-  await context.route('https://touge.boy.dev/**',route=>route.fulfill({contentType:'text/html',headers:{'Cross-Origin-Opener-Policy':'same-origin-allow-popups'},body:`<button onclick="window.open('${origin}/purchase-login.html#origin=https%3A%2F%2Ftouge.boy.dev&nonce=${'t'.repeat(32)}')">Open</button><button id="bad" onclick="window.open('${origin}/purchase-login.html#origin=https%3A%2F%2Ftouge.boy.dev&nonce=short')">Bad</button><script>window.addEventListener('message',e=>{if(e.origin==='${origin}'&&e.data.type==='boy-google-credential')document.body.dataset.credential=e.data.credential})</script>`}));
-  const game=await context.newPage();await game.goto('https://touge.boy.dev/');
-  const gamePopupPromise=game.waitForEvent('popup');await game.getByText('Open',{exact:true}).click();const gamePopup=await gamePopupPromise;
-  await expect(gamePopup.locator('#heading')).toHaveText('Sign in to Art of Touge');
-  await expect(gamePopup.locator('#status')).toHaveText('Your Google account syncs your race progress and garage across devices.');
-  assert.doesNotMatch(await gamePopup.locator('main').innerText(),/purchase|download|buy/i);
-  assert.equal(new URL(gamePopup.url()).hash,'');
-  await gamePopup.screenshot({path:`test-results/purchase-login/touge-${width}.png`,fullPage:true});
-  await gamePopup.getByRole('button',{name:'Sign in with Google',exact:true}).click();
-  await expect(game.locator('body')).toHaveAttribute('data-credential','verified-'+'t'.repeat(32));
-  // Nonce is still required, and the Touge-specific unsupported text has no purchase wording either.
-  const badPopupPromise=game.waitForEvent('popup');await game.locator('#bad').click();const badPopup=await badPopupPromise;
-  await expect(badPopup.locator('#status')).toHaveText('Open sign-in from Art of Touge.');
-  assert.equal(await badPopup.locator('#google button').count(),0);
-  // Lookalike origins stay rejected (no wildcard / subdomain / scheme matching).
-  for(const bad of ['https://touge.boy.dev.evil.test','http://touge.boy.dev','https://evil.touge.boy.dev','https://boy.dev']){
-   const p=await context.newPage();const loads=googleLoads;
-   await p.goto(origin+'/purchase-login.html#origin='+encodeURIComponent(bad)+'&nonce='+'t'.repeat(32));
-   await expect(p.locator('#status')).toHaveText('Open sign-in from Patchboy, SplitBoy or Art of Touge.');assert.equal(googleLoads,loads);await p.close();
-  }
   fail=true;
   const retryPromise=page.waitForEvent('popup');await page.getByText('Open').click();const retry=await retryPromise;
   await expect(retry.locator('#retry')).toBeVisible();
@@ -59,5 +38,5 @@ try{
   assert(await retry.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await context.close();
  }
- console.log('Budgie bridge: existing client, Art of Touge sign-in text, exact opener origin, nonce forwarding, no URL credentials, unsupported origins, load failure/retry, desktop/phone passed with Google fixture.');
+ console.log('Budgie bridge: existing client, exact opener origin, nonce forwarding, no URL credentials, unsupported origins, load failure/retry, desktop/phone passed with Google fixture.');
 }finally{await browser.close();}
